@@ -1,0 +1,2146 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Menú Saludable" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
+  <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Men%C3%BA%20Semanal%20Saludable%22%2C%22short_name%22%3A%22Men%C3%BA%20Saludable%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23060f0e%22%2C%22theme_color%22%3A%22%230f766e%22%7D" />
+  <title>Menú Semanal Saludable (Control Glucémico)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.12), transparent 40%),
+        linear-gradient(135deg, #060f0e 0%, #091615 50%, #0d1b1a 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+
+    /* Pestañas principales */
+    .tab-active {
+      background-color: #10b981;
+      color: #052e16;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+    }
+    .tab-inactive {
+      background-color: rgba(19, 37, 35, 0.85);
+      color: #cbd5e1;
+      border: 1px solid rgba(45, 86, 81, 0.65);
+    }
+    .tab-inactive:hover {
+      background-color: rgba(26, 51, 48, 0.95);
+      color: #ffffff;
+    }
+
+    /* Contenedores de día con efecto cristal (glassmorphism) */
+    .day-glass {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        0 18px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Filtros tipo píldora estilo cristal */
+    .filter-pill {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.2s ease;
+    }
+    .filter-pill-active {
+      background: rgba(16, 185, 129, 0.26);
+      border-color: rgba(110, 231, 183, 0.85);
+      color: #ecfdf5;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 18px rgba(16, 185, 129, 0.22);
+    }
+    .filter-pill-inactive {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+    }
+    .filter-pill-inactive:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    /* Checkboxes persistentes */
+    .checkbox-custom:checked + span {
+      text-decoration: line-through;
+      opacity: 0.52;
+    }
+
+    /* Notificación toast */
+    .toast-enter {
+      opacity: 1 !important;
+      transform: translateY(0) !important;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #071312; }
+    ::-webkit-scrollbar-thumb { background: #1e3a37; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2c524e; }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
+
+  <!-- Toast de confirmación -->
+  <div id="toast" role="status" aria-live="polite"
+    class="fixed bottom-5 right-5 z-[60] pointer-events-none opacity-0 translate-y-3 transition-all duration-300 bg-emerald-500 text-[#052e16] font-extrabold text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-2xl border border-emerald-200/70">
+  </div>
+
+  <!-- Contenedor principal -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Encabezado -->
+    <header class="mb-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Menú Semanal Saludable
+            <span class="text-emerald-400 block sm:inline sm:ml-1">(Control Glucémico)</span>
+          </h1>
+          <p class="text-sm text-slate-300 mt-1">
+            Cocina mexicana • Desayuno y comida: proteína + verdura + cereal integral • Cena: solo proteína + verdura • Aguas sin azúcar.
+          </p>
+        </div>
+
+        <!-- Selector de pestañas -->
+        <nav class="flex flex-wrap items-center gap-2 shrink-0" role="tablist" aria-label="Vistas principales">
+          <button id="tab-menu" type="button" role="tab" aria-selected="true"
+            class="tab-active px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer">
+            Menú Semanal
+          </button>
+          <button id="tab-compras" type="button" role="tab" aria-selected="false"
+            class="tab-inactive px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer">
+            Lista inteligente
+          </button>
+          <button id="btn-abrir-sync" type="button"
+            class="tab-inactive px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2">
+            <span>🔗 Sincronizar</span>
+            <span id="badge-sync-estado" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+              Modo local
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Aviso educativo -->
+      <div class="mt-4 bg-amber-950/60 border border-amber-500/50 text-amber-100 rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-3">
+        <span class="text-amber-400 text-base leading-none mt-0.5" aria-hidden="true">⚠</span>
+        <p>
+          <strong class="text-amber-300">Nota educativa:</strong> Herramienta de planeación y estimación de costos con enfoque de cocina mexicana. Ajusta porciones de carbohidratos, horarios y medicamentos con tu médico o nutriólogo según tus metas de glucosa. Sin zanahoria, sin tofu y sin hummus.
+        </p>
+      </div>
+    </header>
+
+    <!-- Barra de controles y presupuesto -->
+    <section class="bg-[#112220]/90 border border-[#1f3b38] rounded-2xl p-4 sm:p-5 shadow-xl mb-6 backdrop-blur-md">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="flex flex-wrap items-end gap-4">
+          <label class="flex flex-col gap-1.5 text-xs font-semibold text-emerald-200 uppercase tracking-wider">
+            Personas / porciones
+            <input id="input-personas" type="number" min="1" max="20" value="1"
+              class="w-36 bg-[#081413] border border-[#2a4d49] rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+          </label>
+
+          <label class="flex flex-col gap-1.5 text-xs font-semibold text-emerald-200 uppercase tracking-wider">
+            Presupuesto semanal (MXN)
+            <input id="input-presupuesto" type="number" min="0" step="50" value="1100"
+              class="w-44 bg-[#081413] border border-[#2a4d49] rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+          </label>
+
+          <button id="btn-regenerar" type="button"
+            class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-[#052e16] font-extrabold text-sm shadow-lg shadow-emerald-900/40 transition-all cursor-pointer">
+            ↻ Regenerar semana
+          </button>
+        </div>
+
+        <!-- Resumen de presupuesto en vivo -->
+        <div id="resumen-presupuesto" class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full lg:w-auto"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 1: MENÚ SEMANAL -->
+    <main id="vista-menu" class="space-y-6"></main>
+
+    <!-- VISTA 2: LISTA INTELIGENTE -->
+    <section id="vista-compras" class="hidden space-y-6">
+      <!-- Encabezado y exportación -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#112220]/90 border border-[#1f3b38] rounded-2xl p-4 backdrop-blur-md">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Lista inteligente de compras</h2>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Filtra por día de compra y revisa cada negocio. Tus marcas se guardan automáticamente en este navegador.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-whatsapp" type="button"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] text-xs sm:text-sm font-extrabold transition cursor-pointer shadow-md">
+            💬 Copiar para WhatsApp
+          </button>
+          <a id="link-whatsapp" href="#" target="_blank" rel="noopener noreferrer"
+            class="px-4 py-2.5 rounded-xl bg-teal-600/30 hover:bg-teal-600/45 border border-teal-400/50 text-teal-100 text-xs sm:text-sm font-bold transition cursor-pointer">
+            ↗ Abrir wa.me
+          </a>
+          <button id="btn-png" type="button"
+            class="px-4 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+            ⬇ Descargar PNG
+          </button>
+          <button id="btn-limpiar-marcas" type="button"
+            class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+            Limpiar marcas
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtros tipo píldora estilo cristal -->
+      <div class="bg-[#0d1f1d]/80 border border-[#1f3b38] rounded-2xl p-3.5 sm:p-4 backdrop-blur-md">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div id="filtros-compras" class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar lista de compras"></div>
+          <div id="resumen-filtro-compras" class="text-xs sm:text-sm font-bold text-emerald-300 bg-[#081413]/90 border border-[#234541] rounded-xl px-3.5 py-2 shrink-0 text-center"></div>
+        </div>
+      </div>
+
+      <!-- Contenedor de momentos y negocios -->
+      <div id="contenedor-compras" class="space-y-6"></div>
+    </section>
+
+    <!-- Pie de página -->
+    <footer class="mt-10 pt-5 border-t border-[#1c3432] text-center text-xs text-slate-400">
+      Menú Semanal Saludable • Cocina mexicana • Sin zanahoria, sin tofu y sin hummus • Precios estimados en MXN
+    </footer>
+  </div>
+
+  <!-- MODAL INTERACTIVO DE RECETA -->
+  <div id="modal-receta" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="bg-[#0f201e] border border-[#244642] rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div id="modal-header-art" class="relative h-52 sm:h-64 w-full bg-slate-900 overflow-hidden rounded-t-3xl">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0f201e] via-black/15 to-black/30 z-10"></div>
+        <button id="btn-cerrar-modal" type="button" aria-label="Cerrar receta"
+          class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/65 hover:bg-black/85 text-white font-bold flex items-center justify-center transition cursor-pointer">
+          ✕
+        </button>
+        <span id="modal-badge" class="absolute bottom-3 left-5 z-20 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide shadow-md"></span>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+          <div>
+            <h3 id="modal-titulo" class="text-xl sm:text-2xl font-extrabold text-white leading-tight"></h3>
+            <p id="modal-estructura" class="text-xs font-semibold text-emerald-300 mt-1"></p>
+          </div>
+          <div class="bg-[#16302d] border border-[#264f4a] rounded-xl px-3.5 py-2 shrink-0 text-right">
+            <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Costo estimado</p>
+            <p id="modal-costo" class="text-base font-extrabold text-emerald-300"></p>
+          </div>
+        </div>
+
+        <div class="bg-[#132926] border border-[#1f3e3a] rounded-2xl p-4">
+          <h4 id="modal-ing-titulo" class="text-sm font-extrabold text-white mb-2.5">Ingredientes</h4>
+          <ul id="modal-ingredientes" class="space-y-1.5 text-sm text-slate-200"></ul>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-[#132926] border border-[#1f3e3a] rounded-2xl p-4">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">🍳 Utensilios necesarios</h4>
+            <p id="modal-utensilios" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+          <div class="bg-[#132926] border border-[#1f3e3a] rounded-2xl p-4">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 mb-1.5">⏱ Tiempo y fuego</h4>
+            <p id="modal-resumen-coccion" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="bg-[#132926] border border-[#1f3e3a] rounded-2xl p-4">
+          <h4 class="text-sm font-extrabold text-white mb-2.5">Preparación paso a paso (guía para principiantes)</h4>
+          <ol id="modal-pasos" class="space-y-2.5 text-sm text-slate-200 list-decimal list-inside"></ol>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-emerald-950/55 border border-emerald-500/40 rounded-2xl p-4">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-1">✅ Señal de que ya está listo</h4>
+            <p id="modal-senal" class="text-xs sm:text-sm text-emerald-100 leading-relaxed"></p>
+          </div>
+          <div class="bg-sky-950/55 border border-sky-500/40 rounded-2xl p-4">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-1">💡 Tip para principiantes</h4>
+            <p id="modal-tip" class="text-xs sm:text-sm text-sky-100 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE SINCRONIZACIÓN ENTRE PC Y CELULAR -->
+  <div id="modal-sync" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="sync-titulo">
+    <div class="bg-[#0f201e] border border-[#244642] rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+        <div>
+          <h3 id="sync-titulo" class="text-xl font-extrabold text-white">Sincronizar entre pestaña de Google y celular</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Conserva tus platillos regenerados, personas, presupuesto y casillas marcadas en la lista de compras.
+          </p>
+        </div>
+        <button id="btn-cerrar-sync" type="button" aria-label="Cerrar sincronización"
+          class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center cursor-pointer shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Opción 1: Enlace sincronizado instantáneo + Código portátil -->
+      <div class="bg-[#132926] border border-[#1f3e3a] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="text-sm font-extrabold text-emerald-300">1. Enlace o código portátil (sin cuenta ni servidor)</h4>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200">Funciona offline</span>
+        </div>
+        <p class="text-xs text-slate-300">
+          Copia el enlace sincronizado y ábrelo en tu celular (o envía el código por WhatsApp) para cargar exactamente el mismo menú y compras.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-copiar-enlace-sync" type="button"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] text-xs font-extrabold cursor-pointer">
+            🔗 Copiar enlace sincronizado
+          </button>
+          <button id="btn-generar-codigo-sync" type="button"
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
+            📋 Generar código de respaldo
+          </button>
+          <button id="btn-importar-codigo-sync" type="button"
+            class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-bold cursor-pointer">
+            ⬇ Cargar código pegado
+          </button>
+        </div>
+        <textarea id="textarea-codigo-sync" rows="3" placeholder="Aquí aparecerá tu código base64 o pega el código que enviaste desde tu PC/celular..."
+          class="w-full bg-[#081413] border border-[#2a4d49] rounded-xl p-3 text-xs text-slate-100 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
+      </div>
+
+      <!-- Opción 2: Sincronización automática en la nube (Sala / JSONBin o Firebase RTDB) -->
+      <div class="bg-[#132926] border border-[#1f3e3a] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="text-sm font-extrabold text-cyan-300">2. Sincronización automática en la nube (opcional)</h4>
+          <span id="sync-ultima-hora" class="text-[11px] text-slate-400">Sin sincronizar aún</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1 text-xs font-semibold text-slate-200">
+            Código de sala / ID
+            <input id="sync-room-id" type="text" placeholder="ej. familia-menu-2026"
+              class="bg-[#081413] border border-[#2a4d49] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+          </label>
+          <label class="flex flex-col gap-1 text-xs font-semibold text-slate-200">
+            Proveedor nube
+            <select id="sync-provider"
+              class="bg-[#081413] border border-[#2a4d49] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+              <option value="none">Solo local (navegador)</option>
+              <option value="jsonbin">JSONBin / Endpoint REST (URL + Key)</option>
+              <option value="firebase">Firebase Realtime Database (URL)</option>
+            </select>
+          </label>
+        </div>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-slate-200">
+          URL de endpoint o Firebase RTDB (ej. https://tu-proyecto.firebaseio.com/menus)
+          <input id="sync-endpoint" type="url" placeholder="https://..."
+            class="bg-[#081413] border border-[#2a4d49] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+        </label>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-slate-200">
+          API Key / Token (opcional, para JSONBin o API privada)
+          <input id="sync-api-key" type="password" placeholder="X-Master-Key o Bearer token"
+            class="bg-[#081413] border border-[#2a4d49] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+        </label>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="btn-guardar-sync-cfg" type="button"
+            class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#042f2e] text-xs font-extrabold cursor-pointer">
+            Guardar configuración
+          </button>
+          <button id="btn-subir-nube" type="button"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-bold cursor-pointer">
+            ↑ Subir ahora
+          </button>
+          <button id="btn-bajar-nube" type="button"
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
+            ↓ Descargar desde nube
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // =========================================================================
+      // 1. PRECIOS UNITARIOS ESTIMADOS EN MXN (sin zanahoria, tofu ni hummus)
+      // =========================================================================
+      const preciosUnitarios = {
+        "avena (g)": 0.055,
+        "chía (g)": 0.22,
+        "manzana (pza)": 8,
+        "fresas (g)": 0.09,
+        "yogurt natural sin azúcar (g)": 0.075,
+        "queso cottage (g)": 0.14,
+        "nuez (g)": 0.35,
+        "nueces mixtas (g)": 0.38,
+        "almendras (g)": 0.32,
+        "huevo (pza)": 4.2,
+        "espinaca (g)": 0.06,
+        "apio (tallo)": 4,
+        "pan integral (rebanada)": 3.5,
+        "tortilla de maíz (pza)": 1.2,
+        "tostada horneada (pza)": 2,
+        "totopos horneados (g)": 0.09,
+        "pechuga de pollo (g)": 0.16,
+        "pescado blanco (g)": 0.19,
+        "carne molida de pavo (g)": 0.18,
+        "carne molida de res magra (g)": 0.21,
+        "bistec magro (g)": 0.22,
+        "machaca de res magra (g)": 0.38,
+        "fajita de res magra (g)": 0.24,
+        "falda de res deshebrada (g)": 0.23,
+        "atún en agua (lata)": 24,
+        "requesón (g)": 0.14,
+        "queso panela (g)": 0.17,
+        "lenteja seca (g)": 0.045,
+        "frijol cocido (g)": 0.035,
+        "garbanzo cocido (g)": 0.04,
+        "arroz integral (g)": 0.045,
+        "calabacita (pza)": 8,
+        "jitomate (pza)": 7,
+        "cebolla (pza)": 5,
+        "chile serrano (pza)": 1.5,
+        "rábano (pza)": 2.5,
+        "cilantro (rama)": 3,
+        "pepino (pza)": 10,
+        "aguacate (pza)": 18,
+        "ejotes (g)": 0.06,
+        "lechuga/col (g)": 0.03,
+        "nopal (pza)": 5,
+        "chayote (pza)": 8,
+        "pimiento (pza)": 12,
+        "champiñón (g)": 0.09,
+        "jícama (g)": 0.035,
+        "salsa verde (ml)": 0.08,
+        "salsa roja ligera (ml)": 0.08,
+        "crema de cacahuate sin azúcar (g)": 0.18,
+        "limón (pza)": 1.5,
+        "flor de jamaica seca (g)": 0.14,
+        "canela en rama (g)": 0.4,
+        "menta/yerbabuena (g)": 0.12,
+        "pepino extra agua (pza)": 10,
+        "jengibre fresco (g)": 0.15,
+        "tamarindo natural (g)": 0.12
+      };
+
+      // =========================================================================
+      // 2. COLORES PASTEL CON EFECTO CRISTAL POR DÍA (LUNES A DOMINGO)
+      // =========================================================================
+      const coloresDias = [
+        { nombre: "Lunes",     glassBg: "rgba(220, 252, 231, 0.85)", border: "rgba(134, 239, 172, 0.85)", text: "#052e16", sub: "#166534" },
+        { nombre: "Martes",    glassBg: "rgba(224, 242, 254, 0.85)", border: "rgba(125, 211, 252, 0.85)", text: "#0c4a6e", sub: "#0369a1" },
+        { nombre: "Miércoles", glassBg: "rgba(243, 232, 255, 0.85)", border: "rgba(216, 180, 254, 0.85)", text: "#3b0764", sub: "#6b21a8" },
+        { nombre: "Jueves",    glassBg: "rgba(254, 249, 195, 0.85)", border: "rgba(253, 224, 71, 0.85)",  text: "#422006", sub: "#854d0e" },
+        { nombre: "Viernes",   glassBg: "rgba(255, 237, 213, 0.85)", border: "rgba(253, 186, 116, 0.85)", text: "#431407", sub: "#9a3412" },
+        { nombre: "Sábado",    glassBg: "rgba(255, 228, 230, 0.85)", border: "rgba(253, 164, 175, 0.85)", text: "#4c0519", sub: "#9f1239" },
+        { nombre: "Domingo",   glassBg: "rgba(204, 251, 241, 0.85)", border: "rgba(94, 234, 212, 0.85)",  text: "#042f2e", sub: "#115e59" }
+      ];
+
+      // =========================================================================
+      // 3. COLORES CONSISTENTES POR CATEGORÍA DE COMIDA
+      // =========================================================================
+      const etiquetasTiempo = {
+        desayuno: { label: "Desayuno",          cardBg: "#fff7ed", cardBorder: "#fdba74", badgeBg: "#d97706", badgeText: "#ffffff" },
+        comida:   { label: "Comida",            cardBg: "#ecfdf5", cardBorder: "#6ee7b7", badgeBg: "#059669", badgeText: "#ffffff" },
+        cena:     { label: "Cena • Sin cereal", cardBg: "#eef2ff", cardBorder: "#a5b4fc", badgeBg: "#4f46e5", badgeText: "#ffffff" },
+        snack:    { label: "Snack",             cardBg: "#fff1f2", cardBorder: "#fda4af", badgeBg: "#e11d48", badgeText: "#ffffff" },
+        agua:     { label: "Agua del día",      cardBg: "#ecfeff", cardBorder: "#67e8f9", badgeBg: "#0891b2", badgeText: "#ffffff" }
+      };
+
+      // =========================================================================
+      // 4. IMÁGENES REALISTAS + ILUSTRACIÓN SVG DEDICADA PARA AVENA CON CHÍA
+      // =========================================================================
+      const getFallbackSvg = (tipo, label) => {
+        const tag = etiquetasTiempo[tipo] || etiquetasTiempo.comida;
+        const safeLabel = String(label || "Platillo").replace(/[<>&"']/g, "");
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${tag.cardBg}"/>
+              <stop offset="100%" stop-color="#ffffff"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="400" fill="url(#bg)"/>
+          <ellipse cx="300" cy="205" rx="145" ry="74" fill="#ffffff" stroke="${tag.badgeBg}" stroke-width="6"/>
+          <ellipse cx="300" cy="190" rx="122" ry="54" fill="${tag.badgeBg}" fill-opacity="0.14"/>
+          <circle cx="248" cy="182" r="14" fill="#f43f5e" fill-opacity="0.85"/>
+          <circle cx="282" cy="170" r="12" fill="#f59e0b" fill-opacity="0.9"/>
+          <circle cx="322" cy="174" r="13" fill="#10b981" fill-opacity="0.85"/>
+          <circle cx="355" cy="188" r="11" fill="#f43f5e" fill-opacity="0.85"/>
+          <text x="300" y="328" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="800" fill="#0f172a" text-anchor="middle">${safeLabel}</text>
+        </svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      };
+
+      // SVG inline dedicado para tazón de avena con chía (garantiza que nunca salgan libros)
+      const avenaChiaBowlSvg = (() => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+          <defs>
+            <linearGradient id="mesa" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff7ed"/>
+              <stop offset="100%" stop-color="#fed7aa"/>
+            </linearGradient>
+            <radialGradient id="avenaGrad" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#fef3c7"/>
+              <stop offset="100%" stop-color="#e7d3b0"/>
+            </radialGradient>
+          </defs>
+          <rect width="600" height="400" fill="url(#mesa)"/>
+          <ellipse cx="300" cy="295" rx="158" ry="26" fill="#9a3412" fill-opacity="0.16"/>
+          <path d="M135 190 Q135 305 300 305 Q465 305 465 190 Z" fill="#ffffff" stroke="#d97706" stroke-width="5"/>
+          <ellipse cx="300" cy="190" rx="165" ry="62" fill="#f8fafc" stroke="#d97706" stroke-width="5"/>
+          <ellipse cx="300" cy="190" rx="146" ry="50" fill="url(#avenaGrad)"/>
+          <circle cx="242" cy="176" r="14" fill="#e11d48"/>
+          <circle cx="262" cy="166" r="12" fill="#f43f5e"/>
+          <circle cx="288" cy="172" r="13" fill="#be123c"/>
+          <circle cx="348" cy="178" r="11" fill="#b91c1c"/>
+          <circle cx="368" cy="188" r="9" fill="#991b1b"/>
+          <g fill="#1f2937">
+            <circle cx="215" cy="196" r="2.5"/><circle cx="228" cy="208" r="2.2"/><circle cx="250" cy="212" r="2.5"/>
+            <circle cx="272" cy="200" r="2.1"/><circle cx="290" cy="190" r="2.3"/><circle cx="316" cy="178" r="2.4"/>
+            <circle cx="345" cy="210" r="2.2"/><circle cx="378" cy="204" r="2.5"/><circle cx="395" cy="192" r="2.1"/>
+            <circle cx="264" cy="220" r="2.2"/><circle cx="318" cy="218" r="2.4"/><circle cx="358" cy="166" r="2.2"/>
+          </g>
+          <text x="300" y="358" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="800" fill="#7c2d12" text-anchor="middle">Avena con chía, canela y manzana</text>
+        </svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      })();
+
+      const imagenesRecetas = {
+        avena:       { url: avenaChiaBowlSvg, label: "Avena con chía" },
+        huevoMex:    { url: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=600&q=80", label: "Huevos a la mexicana" },
+        chilaquiles: { url: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=600&q=80", label: "Chilaquiles verdes" },
+        huevoNop:    { url: "https://images.unsplash.com/photo-1510693206972-df098062cb71?auto=format&fit=crop&w=600&q=80", label: "Huevos con nopales" },
+        enfrijolada: { url: "https://images.unsplash.com/photo-1599974579688-8dbdd335c77f?auto=format&fit=crop&w=600&q=80", label: "Enfrijoladas" },
+        mollete:     { url: "https://images.unsplash.com/photo-1525351326368-efbb5cb6814d?auto=format&fit=crop&w=600&q=80", label: "Mollete integral" },
+        machaca:     { url: "https://images.unsplash.com/photo-1534939561126-855b8675edd7?auto=format&fit=crop&w=600&q=80", label: "Machaca de res" },
+        yogurt:      { url: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=600&q=80", label: "Yogurt natural" },
+        pollo:       { url: "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=600&q=80", label: "Pollo a la plancha" },
+        tinga:       { url: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=600&q=80", label: "Tinga de pollo" },
+        pescado:     { url: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80", label: "Pescado a la veracruzana" },
+        picadillo:   { url: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80", label: "Picadillo de res" },
+        albondigas:  { url: "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=600&q=80", label: "Albóndigas de pavo" },
+        carneAsada:  { url: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80", label: "Carne asada" },
+        tlalpeno:    { url: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=600&q=80", label: "Caldo tlalpeño" },
+        lentejas:    { url: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=600&q=80", label: "Lentejas guisadas" },
+        rollitos:    { url: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80", label: "Rollitos requesón" },
+        atun:        { url: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80", label: "Atún a la mexicana" },
+        omelette:    { url: "https://images.unsplash.com/photo-1510693206972-df098062cb71?auto=format&fit=crop&w=600&q=80", label: "Omelette" },
+        alambre:     { url: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=600&q=80", label: "Alambre de pollo" },
+        bistec:      { url: "https://images.unsplash.com/photo-1534939561126-855b8675edd7?auto=format&fit=crop&w=600&q=80", label: "Bistec encebollado" },
+        ceviche:     { url: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80", label: "Ceviche de pescado" },
+        sopaPanela:  { url: "https://images.unsplash.com/photo-1603105037880-880cd4edfb0d?auto=format&fit=crop&w=600&q=80", label: "Caldo con panela" },
+        salpicon:    { url: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", label: "Salpicón de res" },
+        pepino:      { url: "https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=600&q=80", label: "Pepino con limón" },
+        jicama:      { url: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", label: "Jícama con limón" },
+        manzana:     { url: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=600&q=80", label: "Manzana" },
+        apio:        { url: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", label: "Apio y cottage" },
+        almendras:   { url: "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=600&q=80", label: "Almendras" },
+        fresas:      { url: "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=600&q=80", label: "Fresas con canela" },
+        nueces:      { url: "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=600&q=80", label: "Nueces mixtas" },
+        jamaica:     { url: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=600&q=80", label: "Agua de jamaica" },
+        aguaPepino:  { url: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80", label: "Agua de pepino" },
+        canela:      { url: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80", label: "Infusión de canela" },
+        menta:       { url: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80", label: "Agua de yerbabuena" },
+        jengibre:    { url: "https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=600&q=80", label: "Agua de jengibre" },
+        tamarindo:   { url: "https://images.unsplash.com/photo-1546171753-97d7676e4602?auto=format&fit=crop&w=600&q=80", label: "Agua de tamarindo" },
+        chia:        { url: "https://images.unsplash.com/photo-1523677011781-c91d1bbe2f9e?auto=format&fit=crop&w=600&q=80", label: "Agua de chía" }
+      };
+
+      // =========================================================================
+      // 5. CATÁLOGO AMPLIADO DE COCINA MEXICANA (38 RECETAS)
+      //    Sin zanahoria, sin tofu y sin hummus + guía súper descriptiva
+      // =========================================================================
+      const recetas = [
+        // 8 DESAYUNOS (Proteína + Verdura + Cereal integral / leguminosa)
+        {
+          id: "d-huevo-mex", tipo: "desayuno", icono: "huevoMex", proteina: "huevo", racionesBase: 1,
+          nombre: "Huevos a la mexicana con 1 tortilla de maíz",
+          estructura: "Proteína + Verdura + Cereal integral",
+          utensilios: "Sartén antiadherente mediano, comal, tabla, cuchillo y pala de silicona.",
+          tiempoCoccion: "10 min total • Fuego medio-bajo",
+          senalListo: "El huevo está firme y brillante (sin partes líquidas transparentes) y la verdura se ve suave.",
+          tipPrincipiante: "No subas el fuego para apurarte: el huevo a fuego medio-bajo queda jugoso y no se pega.",
+          ingredientes: [
+            { item: "huevo (pza)", qty: 2, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "jitomate (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "cebolla (pza)", qty: 0.25, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "chile serrano (pza)", qty: 0.5, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "tortilla de maíz (pza)", qty: 1, momento: "martes", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Lava y corta en cubitos pequeños (como dados de 0.5 cm) el jitomate, la cebolla y el chile serrano (quita semillas si no quieres picor).",
+            "Calienta el sartén a fuego medio con unas gotas de aceite o spray; agrega la verdura y revuelve 3 minutos hasta que cambie de color.",
+            "En un vaso rompe los 2 huevos, agrega una pizca de sal y bátelos con tenedor 20 segundos.",
+            "Baja el fuego a medio-bajo, vierte el huevo sobre la verdura y espera 20 segundos; luego arrastra suavemente de las orillas al centro por 2–3 minutos.",
+            "Mientras tanto, calienta la tortilla en un comal a fuego medio (30 segundos por lado) y sirve todo junto."
+          ]
+        },
+        {
+          id: "d-chilaquiles", tipo: "desayuno", icono: "chilaquiles", proteina: "pollo", racionesBase: 1,
+          nombre: "Chilaquiles verdes horneados con pollo y cilantro",
+          estructura: "Proteína + Verdura + Cereal integral",
+          utensilios: "Sartén amplio o refractario, cuchara, tabla y cuchillo.",
+          tiempoCoccion: "8 min total • Fuego medio",
+          senalListo: "La salsa burbujea suavemente y los totopos están cubiertos pero aún conservan un poco de textura.",
+          tipPrincipiante: "Incorpora la salsa poco a poco y sirve de inmediato para que no se deshagan.",
+          ingredientes: [
+            { item: "totopos horneados (g)", qty: 35, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "pechuga de pollo (g)", qty: 80, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "salsa verde (ml)", qty: 100, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "cilantro (rama)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Deshebra con dos tenedores la pechuga de pollo previamente cocida.",
+            "Vierte la salsa verde sin azúcar en el sartén a fuego medio y espera 2 minutos hasta que empiece a burbujear.",
+            "Agrega el pollo deshebrado y mezcla 1 minuto para que tome temperatura.",
+            "Apaga o deja en fuego muy bajo, añade los totopos horneados y envuélvelos con cuidado sin aplastarlos.",
+            "Sirve en plato hondo y espolvorea cilantro lavado y picado finamente."
+          ]
+        },
+        {
+          id: "d-huevo-nop", tipo: "desayuno", icono: "huevoNop", proteina: "huevo", racionesBase: 1,
+          nombre: "Huevos con nopales y salsa verde",
+          estructura: "Proteína + Verdura + Cereal integral",
+          utensilios: "Comal o sartén antiadherente, taza, tenedor y espátula.",
+          tiempoCoccion: "12 min total • Fuego medio a bajo",
+          senalListo: "Los nopales pasan de verde brillante a verde oliva sin baba excesiva y el huevo queda bien cuajado.",
+          tipPrincipiante: "Si los nopales sueltan mucha baba al asar, escúrrela con cuidado antes de sumar la salsa.",
+          ingredientes: [
+            { item: "huevo (pza)", qty: 2, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "nopal (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "salsa verde (ml)", qty: 60, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "tortilla de maíz (pza)", qty: 1, momento: "martes", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Corta los nopales en tiras delgadas y colócalos en un sartén seco a fuego medio por 5 minutos, moviendo cada minuto.",
+            "Vierte la salsa verde sobre los nopales y deja hervir 2 minutos.",
+            "Bate los 2 huevos con pizca de sal, añádelos al sartén y revuelve suavemente 3 minutos hasta cuajar.",
+            "Calienta 1 tortilla en el comal y acompaña."
+          ]
+        },
+        {
+          id: "d-chilaquiles", tipo: "desayuno", icono: "chilaquiles", proteina: "pollo", racionesBase: 1,
+          nombre: "Chilaquiles verdes horneados con pollo y cilantro",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "totopos horneados (g)", qty: 35, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "pechuga de pollo (g)", qty: 80, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "salsa verde (ml)", qty: 100, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "cilantro (rama)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Calienta la salsa verde sin azúcar añadida en un sartén.",
+            "Agrega los totopos horneados y el pollo deshebrado; mezcla suavemente por 1 minuto.",
+            "Sirve al momento con cilantro fresco picado."
+          ]
+        },
+        {
+          id: "d-huevo-nop", tipo: "desayuno", icono: "huevoNop", proteina: "huevo", racionesBase: 1,
+          nombre: "Huevos con nopales y salsa verde",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "huevo (pza)", qty: 2, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "nopal (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "salsa verde (ml)", qty: 60, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "tortilla de maíz (pza)", qty: 1, momento: "martes", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Asa los nopales en tiras hasta que suelten su líquido y se doren ligeramente.",
+            "Agrega los huevos y la salsa verde; cocina hasta que cuajen bien.",
+            "Sirve acompañado de 1 tortilla de maíz caliente."
+          ]
+        },
+        {
+          id: "d-enfrijoladas", tipo: "desayuno", icono: "enfrijolada", proteina: "lacteo", racionesBase: 1,
+          nombre: "Enfrijoladas ligeras de panela con espinaca",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "tortilla de maíz (pza)", qty: 2, momento: "martes", negocio: "Tienda / Abarrotes" },
+            { item: "frijol cocido (g)", qty: 80, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "queso panela (g)", qty: 50, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "espinaca (g)", qty: 50, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Licúa el frijol cocido con un poco de agua hasta obtener una salsa ligera.",
+            "Rellena las tortillas con queso panela y espinaca fresca; báñalas en la salsa caliente."
+          ]
+        },
+        {
+          id: "d-mollete", tipo: "desayuno", icono: "mollete", proteina: "lacteo", racionesBase: 1,
+          nombre: "Mollete integral con frijol y pico de gallo",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "pan integral (rebanada)", qty: 1, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "frijol cocido (g)", qty: 60, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "queso panela (g)", qty: 45, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "jitomate (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Unta el frijol cocido machacado sobre el pan integral y coloca el queso panela encima.",
+            "Calienta en comal tapado y corona con pico de gallo de jitomate."
+          ]
+        },
+        {
+          id: "d-machaca", tipo: "desayuno", icono: "machaca", proteina: "res", racionesBase: 1,
+          nombre: "Machaca de res magra con pimiento y tortilla",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "machaca de res magra (g)", qty: 45, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "huevo (pza)", qty: 1, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "pimiento (pza)", qty: 0.5, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "tortilla de maíz (pza)", qty: 1, momento: "martes", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Saltea el pimiento en tiras finas con la machaca durante 2 minutos.",
+            "Añade 1 huevo batido y cocina hasta cuajar. Acompaña con 1 tortilla de maíz."
+          ]
+        },
+        {
+          id: "d-avena", tipo: "desayuno", icono: "avena", proteina: "lacteo", racionesBase: 1,
+          nombre: "Avena con chía, canela y media manzana",
+          estructura: "Proteína + Verdura/Fibra + Cereal integral",
+          ingredientes: [
+            { item: "avena (g)", qty: 40, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "yogurt natural sin azúcar (g)", qty: 100, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "chía (g)", qty: 10, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "canela en rama (g)", qty: 2, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "manzana (pza)", qty: 0.5, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Cuece la avena en agua con canela durante 5 minutos.",
+            "Sirve con yogurt natural sin azúcar, chía hidratada y media manzana en cubitos."
+          ]
+        },
+        {
+          id: "d-yogurt", tipo: "desayuno", icono: "yogurt", proteina: "lacteo", racionesBase: 1,
+          nombre: "Yogurt natural sin azúcar con fresas y nuez",
+          estructura: "Proteína + Fibra + Cereal integral",
+          ingredientes: [
+            { item: "yogurt natural sin azúcar (g)", qty: 180, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "avena (g)", qty: 25, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "fresas (g)", qty: 65, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "nuez (g)", qty: 15, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Sirve el yogurt natural sin azúcar en un tazón.",
+            "Agrega la avena, las fresas rebanadas y la nuez troceada."
+          ]
+        },
+
+        // 8 COMIDAS (Proteína + Verdura + Cereal integral / leguminosa)
+        {
+          id: "c-pollo-cal", tipo: "comida", icono: "pollo", proteina: "pollo", racionesBase: 1,
+          nombre: "Pechuga a la plancha con calabacitas y arroz integral",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "pechuga de pollo (g)", qty: 160, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "calabacita (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "arroz integral (g)", qty: 45, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Asa la pechuga de pollo sazonada con sal, pimienta y limón.",
+            "Saltea la calabacita en medias lunas y sirve con arroz integral cocido."
+          ]
+        },
+        {
+          id: "c-tinga", tipo: "comida", icono: "tinga", proteina: "pollo", racionesBase: 1,
+          nombre: "Tinga de pollo ligera con col y tostada horneada",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "pechuga de pollo (g)", qty: 150, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "salsa roja ligera (ml)", qty: 90, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "lechuga/col (g)", qty: 90, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "tostada horneada (pza)", qty: 2, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Deshebra la pechuga cocida y guísala brevemente en salsa roja ligera con cebolla.",
+            "Sirve sobre tostadas horneadas con abundante col rallada."
+          ]
+        },
+        {
+          id: "c-pescado", tipo: "comida", icono: "pescado", proteina: "pescado", racionesBase: 1,
+          nombre: "Pescado blanco a la veracruzana con ejotes y arroz integral",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "pescado blanco (g)", qty: 160, momento: "martes", negocio: "Carnicería / Pescadería" },
+            { item: "jitomate (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "ejotes (g)", qty: 100, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "arroz integral (g)", qty: 40, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Cocina el pescado en salsa de jitomate con cebolla y un toque de limón.",
+            "Acompaña con ejotes al vapor y arroz integral."
+          ]
+        },
+        {
+          id: "c-picadillo", tipo: "comida", icono: "picadillo", proteina: "res", racionesBase: 1,
+          nombre: "Picadillo de res magra con chayote y tortilla de maíz",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "carne molida de res magra (g)", qty: 150, momento: "martes", negocio: "Carnicería / Pescadería" },
+            { item: "chayote (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "jitomate (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "tortilla de maíz (pza)", qty: 1, momento: "martes", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Dora la carne molida de res magra con sal y pimienta.",
+            "Añade el chayote en cubos y el jitomate licuado; cocina 15 minutos y sirve con 1 tortilla."
+          ]
+        },
+        {
+          id: "c-albondigas", tipo: "comida", icono: "albondigas", proteina: "pavo", racionesBase: 1,
+          nombre: "Albóndigas de pavo en caldillo de jitomate con calabacita",
+          estructura: "Proteína + Verdura + Cereal integral",
+          ingredientes: [
+            { item: "carne molida de pavo (g)", qty: 160, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "jitomate (pza)", qty: 2, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "calabacita (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "tortilla de maíz (pza)", qty: 1, momento: "martes", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Forma albóndigas con la carne de pavo y cuécelas en caldillo de jitomate.",
+            "Agrega la calabacita en cubos los últimos 8 minutos y acompaña con 1 tortilla de maíz."
+          ]
+        },
+        {
+          id: "c-carne-asada", tipo: "comida", icono: "carneAsada", proteina: "res", racionesBase: 1,
+          nombre: "Carne asada magra con nopales asados y frijol cocido",
+          estructura: "Proteína + Verdura + Leguminosa",
+          ingredientes: [
+            { item: "bistec magro (g)", qty: 150, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "nopal (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "frijol cocido (g)", qty: 70, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: [
+            "Asa el bistec magro y los nopales en comal caliente.",
+            "Sirve acompañado de frijoles cocidos enteros de la olla."
+          ]
+        },
+        {
+          id: "c-tlalpeno", tipo: "comida", icono: "tlalpeno", proteina: "pollo", racionesBase: 1,
+          nombre: "Caldo tlalpeño ligero con garbanzo y aguacate",
+          estructura: "Proteína + Verdura + Leguminosa",
+          ingredientes: [
+            { item: "pechuga de pollo (g)", qty: 140, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "garbanzo cocido (g)", qty: 60, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "calabacita (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "aguacate (pza)", qty: 0.25, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Cuece el pollo con calabacita en cubos y un toque de chile.",
+            "Sirve con garbanzo cocido y rebanadas de aguacate al final."
+          ]
+        },
+        {
+          id: "c-lentejas", tipo: "comida", icono: "lentejas", proteina: "leguminosa", racionesBase: 1,
+          nombre: "Lentejas guisadas con jitomate y aguacate",
+          estructura: "Proteína vegetal + Verdura + Leguminosa",
+          ingredientes: [
+            { item: "lenteja seca (g)", qty: 75, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "jitomate (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "cebolla (pza)", qty: 0.25, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "aguacate (pza)", qty: 0.5, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Hierve las lentejas hasta suavizar y guísalas con jitomate y cebolla.",
+            "Sirve con medio aguacate en rebanadas."
+          ]
+        },
+
+        // 8 CENAS (SOLO PROTEÍNA + VERDURA)
+        {
+          id: "n-rollitos", tipo: "cena", icono: "rollitos", proteina: "lacteo", racionesBase: 1,
+          nombre: "Rollitos de requesón y pepino con ensalada verde",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "requesón (g)", qty: 90, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "pepino (pza)", qty: 0.5, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "lechuga/col (g)", qty: 100, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Corta el pepino en láminas delgadas, unta requesón y enrolla.",
+            "Sirve sobre ensalada de lechuga/col fresca."
+          ]
+        },
+        {
+          id: "n-atun", tipo: "cena", icono: "atun", proteina: "pescado", racionesBase: 1,
+          nombre: "Atún a la mexicana con aguacate",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "atún en agua (lata)", qty: 1, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "jitomate (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "cebolla (pza)", qty: 0.25, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "aguacate (pza)", qty: 0.5, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Escurre el atún y mézclalo con jitomate y cebolla picados.",
+            "Corona con aguacate y limón."
+          ]
+        },
+        {
+          id: "n-omelette", tipo: "cena", icono: "omelette", proteina: "huevo", racionesBase: 1,
+          nombre: "Omelette de champiñones y espinaca",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "huevo (pza)", qty: 2, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "champiñón (g)", qty: 100, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "espinaca (g)", qty: 70, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Saltea champiñones y espinaca; agrega 2 huevos batidos encima.",
+            "Cocina tapado a fuego bajo y dobla sin agregar cereales."
+          ]
+        },
+        {
+          id: "n-alambre", tipo: "cena", icono: "alambre", proteina: "pollo", racionesBase: 1,
+          nombre: "Alambre de pechuga de pollo con pimientos",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "pechuga de pollo (g)", qty: 140, momento: "martes", negocio: "Carnicería / Pescadería" },
+            { item: "pimiento (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "cebolla (pza)", qty: 0.25, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Saltea la pechuga de pollo en cubos hasta dorar.",
+            "Agrega pimiento y cebolla en tiras; cocina 4 minutos y sirve."
+          ]
+        },
+        {
+          id: "n-bistec-nop", tipo: "cena", icono: "bistec", proteina: "res", racionesBase: 1,
+          nombre: "Bistec magro encebollado con nopales",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "bistec magro (g)", qty: 135, momento: "sabado", negocio: "Carnicería / Pescadería" },
+            { item: "nopal (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "cebolla (pza)", qty: 0.5, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Asa el bistec magro con cebolla fileteada y nopales en tiras.",
+            "Sirve caliente con limón y pimienta."
+          ]
+        },
+        {
+          id: "n-ceviche", tipo: "cena", icono: "ceviche", proteina: "pescado", racionesBase: 1,
+          nombre: "Ceviche de pescado blanco con pepino y aguacate",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "pescado blanco (g)", qty: 140, momento: "martes", negocio: "Carnicería / Pescadería" },
+            { item: "pepino (pza)", qty: 0.5, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "aguacate (pza)", qty: 0.5, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "limón (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Corta el pescado en cubos y cúbrelo con jugo de limón hasta que se torne opaco.",
+            "Mezcla con pepino picado, cilantro y aguacate en cubos."
+          ]
+        },
+        {
+          id: "n-sopa-panela", tipo: "cena", icono: "sopaPanela", proteina: "lacteo", racionesBase: 1,
+          nombre: "Caldo de calabacita y chayote con queso panela",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "queso panela (g)", qty: 80, momento: "sabado", negocio: "Tienda / Abarrotes" },
+            { item: "calabacita (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "chayote (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Hierve la calabacita y el chayote en cubos hasta ablandar.",
+            "Sirve caliente y añade el queso panela en cubos al final."
+          ]
+        },
+        {
+          id: "n-salpicon", tipo: "cena", icono: "salpicon", proteina: "res", racionesBase: 1,
+          nombre: "Salpicón de res magra con lechuga y rábano",
+          estructura: "Solo Proteína + Verdura",
+          ingredientes: [
+            { item: "falda de res deshebrada (g)", qty: 130, momento: "martes", negocio: "Carnicería / Pescadería" },
+            { item: "lechuga/col (g)", qty: 90, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "rábano (pza)", qty: 3, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "limón (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: [
+            "Mezcla la carne deshebrada con lechuga fileteada y rábano en rodajas finas.",
+            "Adereza únicamente con limón, sal y pimienta."
+          ]
+        },
+
+        // 7 SNACKS (sin azúcar añadida)
+        {
+          id: "s-pepino", tipo: "snack", icono: "pepino", proteina: "ninguna", racionesBase: 1,
+          nombre: "Pepino con limón",
+          estructura: "Snack fresco sin azúcar",
+          ingredientes: [
+            { item: "pepino (pza)", qty: 1, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "limón (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: ["Lava y rebana el pepino; agrega limón fresco al gusto."]
+        },
+        {
+          id: "s-jicama", tipo: "snack", icono: "jicama", proteina: "ninguna", racionesBase: 1,
+          nombre: "Jícama con limón",
+          estructura: "Snack crujiente y ligero",
+          ingredientes: [
+            { item: "jícama (g)", qty: 120, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "limón (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: ["Pela y corta la jícama en bastones; agrega jugo de limón."]
+        },
+        {
+          id: "s-manzana", tipo: "snack", icono: "manzana", proteina: "ninguna", racionesBase: 1,
+          nombre: "Media manzana con crema de cacahuate sin azúcar",
+          estructura: "Fibra + grasa saludable",
+          ingredientes: [
+            { item: "manzana (pza)", qty: 0.5, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "crema de cacahuate sin azúcar (g)", qty: 15, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: ["Rebana media manzana y unta ligeramente con crema de cacahuate sin azúcar."]
+        },
+        {
+          id: "s-apio", tipo: "snack", icono: "apio", proteina: "lacteo", racionesBase: 1,
+          nombre: "Apio con queso cottage",
+          estructura: "Snack bajo en carbohidratos",
+          ingredientes: [
+            { item: "apio (tallo)", qty: 2, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "queso cottage (g)", qty: 60, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: ["Lava los tallos de apio y sirve acompañados de queso cottage frío."]
+        },
+        {
+          id: "s-almendras", tipo: "snack", icono: "almendras", proteina: "ninguna", racionesBase: 1,
+          nombre: "Puñado de almendras naturales",
+          estructura: "Grasa insaturada sin azúcar",
+          ingredientes: [
+            { item: "almendras (g)", qty: 20, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: ["Sirve 20 g de almendras naturales sin sal ni azúcar añadida."]
+        },
+        {
+          id: "s-fresas", tipo: "snack", icono: "fresas", proteina: "ninguna", racionesBase: 1,
+          nombre: "Fresas frescas con canela",
+          estructura: "Antioxidantes y bajo índice glucémico",
+          ingredientes: [
+            { item: "fresas (g)", qty: 100, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "canela en rama (g)", qty: 1, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: ["Lava y desinfecta las fresas; espolvorea canela en polvo al gusto."]
+        },
+        {
+          id: "s-nueces", tipo: "snack", icono: "nueces", proteina: "ninguna", racionesBase: 1,
+          nombre: "Nueces mixtas naturales",
+          estructura: "Grasas buenas y saciedad",
+          ingredientes: [
+            { item: "nueces mixtas (g)", qty: 20, momento: "despensa", negocio: "Tienda / Abarrotes" }
+          ],
+          pasos: ["Sirve una porción medida de 20 g de nueces mixtas sin sal ni azúcar."]
+        },
+
+        // 7 AGUAS DEL DÍA (naturales sin azúcar añadida)
+        {
+          id: "a-jamaica", tipo: "agua", icono: "jamaica", proteina: "ninguna", racionesBase: 1,
+          nombre: "Agua de jamaica sin azúcar",
+          estructura: "Bebida natural sin azúcar",
+          ingredientes: [{ item: "flor de jamaica seca (g)", qty: 15, momento: "despensa", negocio: "Tienda / Abarrotes" }],
+          pasos: ["Hierve la jamaica 8 minutos, cuela y diluye en 1.5 L de agua fría."]
+        },
+        {
+          id: "a-pepino", tipo: "agua", icono: "aguaPepino", proteina: "ninguna", racionesBase: 1,
+          nombre: "Agua de pepino y limón",
+          estructura: "Bebida hidratante sin azúcar",
+          ingredientes: [
+            { item: "pepino extra agua (pza)", qty: 0.5, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "limón (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: ["Licúa el pepino con agua, cuela y mezcla con limón en 1.5 L de agua."]
+        },
+        {
+          id: "a-canela", tipo: "agua", icono: "canela", proteina: "ninguna", racionesBase: 1,
+          nombre: "Infusión fría de canela",
+          estructura: "Bebida aromática sin azúcar",
+          ingredientes: [{ item: "canela en rama (g)", qty: 4, momento: "despensa", negocio: "Tienda / Abarrotes" }],
+          pasos: ["Hierve la canela en 1 L de agua por 10 minutos, enfría y sirve con hielo."]
+        },
+        {
+          id: "a-menta", tipo: "agua", icono: "menta", proteina: "ninguna", racionesBase: 1,
+          nombre: "Agua de yerbabuena y limón",
+          estructura: "Bebida refrescante sin azúcar",
+          ingredientes: [
+            { item: "menta/yerbabuena (g)", qty: 15, momento: "martes", negocio: "Verdulería / Frutería" },
+            { item: "limón (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: ["Machaca la yerbabuena en una jarra, agrega limón y 1.5 L de agua fría."]
+        },
+        {
+          id: "a-jengibre", tipo: "agua", icono: "jengibre", proteina: "ninguna", racionesBase: 1,
+          nombre: "Agua de jengibre y limón",
+          estructura: "Infusión sin azúcar añadida",
+          ingredientes: [
+            { item: "jengibre fresco (g)", qty: 15, momento: "sabado", negocio: "Verdulería / Frutería" },
+            { item: "limón (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: ["Infusiona el jengibre en agua caliente 10 minutos, cuela, enfría y agrega limón."]
+        },
+        {
+          id: "a-tamarindo", tipo: "agua", icono: "tamarindo", proteina: "ninguna", racionesBase: 1,
+          nombre: "Agua ligera de tamarindo natural",
+          estructura: "Porción moderada sin azúcar",
+          ingredientes: [
+            { item: "tamarindo natural (g)", qty: 25, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "limón (pza)", qty: 1, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: ["Hierve el tamarindo natural 10 minutos, cuela y diluye en 1.5 L de agua con limón."]
+        },
+        {
+          id: "a-chia", tipo: "agua", icono: "chia", proteina: "ninguna", racionesBase: 1,
+          nombre: "Agua de chía con limón",
+          estructura: "Fibra soluble sin azúcar",
+          ingredientes: [
+            { item: "chía (g)", qty: 8, momento: "despensa", negocio: "Tienda / Abarrotes" },
+            { item: "limón (pza)", qty: 2, momento: "sabado", negocio: "Verdulería / Frutería" }
+          ],
+          pasos: ["Hidrata la chía 15 minutos y mezcla con 1.5 L de agua y limón."]
+        }
+      ];
+
+      // =========================================================================
+      // 6. ESTADO, PERSISTENCIA, SINCRONIZACIÓN Y METADATOS DE COMPRAS
+      // =========================================================================
+      const STORAGE_KEY = "menu_glucemico_checks_v4";
+      const STATE_KEY = "menu_glucemico_estado_v1";
+      const SYNC_CFG_KEY = "menu_glucemico_sync_cfg_v1";
+      const mxn = (n) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+
+      const momentosMeta = [
+        { id: "sabado",   titulo: "Compra del Sábado",                   emoji: "🛒", desc: "Frescos para el arranque de semana y proteínas base",        accent: "border-emerald-500/50 bg-[#102421]/90", colorHex: "#10b981" },
+        { id: "martes",   titulo: "Compra del Martes (resurtido fresco)", emoji: "🥬", desc: "Verduras delicadas, pescado, fajitas y reposición",          accent: "border-sky-500/50 bg-[#102028]/90",     colorHex: "#38bdf8" },
+        { id: "despensa", titulo: "Despensa (semanal/quincenal)",        emoji: "🏺", desc: "Granos, cereales integrales, lácteos sellados e infusiones", accent: "border-amber-500/50 bg-[#221d12]/90",   colorHex: "#f59e0b" }
+      ];
+
+      const negociosOrden = [
+        "Carnicería / Pescadería",
+        "Verdulería / Frutería",
+        "Tienda / Abarrotes"
+      ];
+
+      let planActual = null;
+      let filtroCompras = "todo";
+      let checkedItems = {};
+      let syncDebounceTimer = null;
+      let syncCfg = { roomId: "", provider: "none", endpoint: "", apiKey: "", lastSync: "" };
+
+      try {
+        checkedItems = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        const savedCfg = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || "null");
+        if (savedCfg && typeof savedCfg === "object") syncCfg = { ...syncCfg, ...savedCfg };
+      } catch (e) {
+        checkedItems = {};
+      }
+
+      const actualizarBadgeSync = (estado, clase = "bg-emerald-500/20 text-emerald-300 border-emerald-400/40") => {
+        const badge = document.getElementById("badge-sync-estado");
+        if (!badge) return;
+        badge.textContent = estado;
+        badge.className = `px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${clase}`;
+        const ultima = document.getElementById("sync-ultima-hora");
+        if (ultima && syncCfg.lastSync) {
+          ultima.textContent = `Última sync: ${syncCfg.lastSync}`;
+        }
+      };
+
+      const exportarEstadoSnapshot = () => {
+        const presupuesto = Math.max(0, Number(document.getElementById("input-presupuesto").value) || 0);
+        const idsPorDia = (planActual?.dias || []).map(d => ({
+          desayuno: d.desayuno.id,
+          comida: d.comida.id,
+          cena: d.cena.id,
+          snack: d.snack.id,
+          agua: d.agua.id
+        }));
+        return {
+          v: 1,
+          updatedAt: new Date().toISOString(),
+          personas: planActual?.personas || 1,
+          presupuesto,
+          filtroCompras,
+          checkedItems,
+          idsPorDia
+        };
+      };
+
+      const codificarEstadoBase64 = (obj) => {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      };
+
+      const decodificarEstadoBase64 = (token) => {
+        const clean = token.trim().replace(/-/g, "+").replace(/_/g, "/");
+        const pad = clean.length % 4 ? "=".repeat(4 - (clean.length % 4)) : "";
+        const bin = atob(clean + pad);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      };
+
+      const aplicarEstadoSnapshot = (snap) => {
+        if (!snap || !Array.isArray(snap.idsPorDia) || snap.idsPorDia.length !== coloresDias.length) {
+          return false;
+        }
+        const personas = Math.max(1, Number(snap.personas) || 1);
+        const presupuesto = Math.max(0, Number(snap.presupuesto) || 0);
+        document.getElementById("input-personas").value = personas;
+        document.getElementById("input-presupuesto").value = presupuesto;
+        if (snap.filtroCompras) filtroCompras = snap.filtroCompras;
+        if (snap.checkedItems && typeof snap.checkedItems === "object") {
+          checkedItems = snap.checkedItems;
+          guardarChecks();
+        }
+
+        const byId = new Map(recetas.map(r => [r.id, r]));
+        const dias = coloresDias.map((diaInfo, i) => {
+          const row = snap.idsPorDia[i] || {};
+          return {
+            diaInfo,
+            desayuno: byId.get(row.desayuno) || recetas.find(r => r.tipo === "desayuno"),
+            comida:   byId.get(row.comida)   || recetas.find(r => r.tipo === "comida"),
+            cena:     byId.get(row.cena)     || recetas.find(r => r.tipo === "cena"),
+            snack:    byId.get(row.snack)    || recetas.find(r => r.tipo === "snack"),
+            agua:     byId.get(row.agua)     || recetas.find(r => r.tipo === "agua"),
+            costoDia: 0
+          };
+        });
+
+        planActual = { personas, dias, compras: [], totalEstimado: 0 };
+        recalcularTotales();
+        renderResumen();
+        renderMenu();
+        renderCompras();
+        return true;
+      };
+
+      const subirEstadoNube = async (silencioso = false) => {
+        if (syncCfg.provider === "none" || !syncCfg.endpoint || !syncCfg.roomId) return;
+        actualizarBadgeSync("Guardando...", "bg-amber-500/20 text-amber-200 border-amber-400/40");
+        const snap = exportarEstadoSnapshot();
+        try {
+          if (syncCfg.provider === "firebase") {
+            const base = syncCfg.endpoint.replace(/\/+$/, "");
+            const url = `${base}/${encodeURIComponent(syncCfg.roomId)}.json`;
+            const res = await fetch(url, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(snap)
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+          } else {
+            const headers = { "Content-Type": "application/json" };
+            if (syncCfg.apiKey) headers["X-Master-Key"] = syncCfg.apiKey;
+            const res = await fetch(syncCfg.endpoint, {
+              method: "PUT",
+              headers,
+              body: JSON.stringify({ roomId: syncCfg.roomId, data: snap })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+          }
+          syncCfg.lastSync = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+          localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+          actualizarBadgeSync("Sincronizado", "bg-emerald-500/25 text-emerald-200 border-emerald-400/50");
+          if (!silencioso) mostrarToast("Menú subido a la nube");
+        } catch (err) {
+          actualizarBadgeSync("Error sync", "bg-rose-500/25 text-rose-200 border-rose-400/50");
+          if (!silencioso) mostrarToast("No se pudo subir a la nube");
+        }
+      };
+
+      const bajarEstadoNube = async () => {
+        if (syncCfg.provider === "none" || !syncCfg.endpoint || !syncCfg.roomId) {
+          mostrarToast("Configura una sala y URL en Sincronizar");
+          return;
+        }
+        actualizarBadgeSync("Cargando...", "bg-sky-500/20 text-sky-200 border-sky-400/40");
+        try {
+          let data = null;
+          if (syncCfg.provider === "firebase") {
+            const base = syncCfg.endpoint.replace(/\/+$/, "");
+            const url = `${base}/${encodeURIComponent(syncCfg.roomId)}.json`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            data = await res.json();
+          } else {
+            const headers = {};
+            if (syncCfg.apiKey) headers["X-Master-Key"] = syncCfg.apiKey;
+            const res = await fetch(syncCfg.endpoint, { headers });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const json = await res.json();
+            data = json?.record?.data || json?.data || json;
+          }
+          if (aplicarEstadoSnapshot(data)) {
+            syncCfg.lastSync = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+            localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+            actualizarBadgeSync("Sincronizado", "bg-emerald-500/25 text-emerald-200 border-emerald-400/50");
+            mostrarToast("Menú sincronizado desde la nube");
+          } else {
+            mostrarToast("No se encontraron datos válidos en la sala");
+          }
+        } catch (err) {
+          actualizarBadgeSync("Error sync", "bg-rose-500/25 text-rose-200 border-rose-400/50");
+          mostrarToast("Error al descargar desde la nube");
+        }
+      };
+
+      const persistirEstadoLocalYProgramarSync = () => {
+        try {
+          const snap = exportarEstadoSnapshot();
+          localStorage.setItem(STATE_KEY, JSON.stringify(snap));
+          const token = codificarEstadoBase64(snap);
+          if (token.length < 18000 && window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", `#sync=${token}`);
+          }
+        } catch (e) {
+          // Ignorar
+        }
+        if (syncCfg.provider !== "none" && syncCfg.endpoint && syncCfg.roomId) {
+          actualizarBadgeSync("Guardando...", "bg-amber-500/20 text-amber-200 border-amber-400/40");
+          clearTimeout(syncDebounceTimer);
+          syncDebounceTimer = setTimeout(() => subirEstadoNube(true), 900);
+        } else {
+          actualizarBadgeSync("Modo local", "bg-emerald-500/20 text-emerald-300 border-emerald-400/40");
+        }
+      };
+
+      const guardarChecks = () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedItems));
+        } catch (e) {
+          // Ignorar errores de almacenamiento
+        }
+        persistirEstadoLocalYProgramarSync();
+      };
+
+      let toastTimer = null;
+      const mostrarToast = (msg) => {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.add("toast-enter");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove("toast-enter");
+        }, 2800);
+      };
+
+      const mezclar = (arr) => {
+        const copia = [...arr];
+        for (let i = copia.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copia[i], copia[j]] = [copia[j], copia[i]];
+        }
+        return copia;
+      };
+
+      const elegirReceta = (pool, evitarProteina = null) => {
+        let idx = evitarProteina
+          ? pool.findIndex(r => r.proteina !== evitarProteina && r.proteina !== "ninguna")
+          : 0;
+        if (idx < 0) idx = 0;
+        const elegida = pool.splice(idx, 1)[0];
+        pool.push(elegida);
+        return elegida;
+      };
+
+      const calcularCostoReceta = (receta, personas) => {
+        const factor = personas / receta.racionesBase;
+        return receta.ingredientes.reduce((sum, ing) => {
+          return sum + ing.qty * factor * (preciosUnitarios[ing.item] ?? 0);
+        }, 0);
+      };
+
+      // Recalcula costos diarios, total semanal y lista consolidada tras regenerar un platillo
+      const recalcularTotales = () => {
+        const comprasMap = new Map();
+        let totalEstimado = 0;
+
+        for (const d of planActual.dias) {
+          let costoDia = 0;
+          for (const t of ["desayuno", "comida", "cena", "snack", "agua"]) {
+            const receta = d[t];
+            const factor = planActual.personas / receta.racionesBase;
+            for (const ing of receta.ingredientes) {
+              const qty = ing.qty * factor;
+              const costo = qty * (preciosUnitarios[ing.item] ?? 0);
+              costoDia += costo;
+
+              const key = `${ing.momento}||${ing.negocio}||${ing.item}`;
+              const prev = comprasMap.get(key) || {
+                item: ing.item,
+                momento: ing.momento,
+                negocio: ing.negocio,
+                qty: 0,
+                costo: 0
+              };
+              prev.qty += qty;
+              prev.costo += costo;
+              comprasMap.set(key, prev);
+            }
+          }
+          d.costoDia = costoDia;
+          totalEstimado += costoDia;
+        }
+
+        planActual.compras = [...comprasMap.values()];
+        planActual.totalEstimado = totalEstimado;
+      };
+
+      const generarPlan = (personas, aleatorizar = false) => {
+        const prepararPool = (tipo) => {
+          const lista = recetas.filter(r => r.tipo === tipo);
+          return aleatorizar ? mezclar(lista) : [...lista];
+        };
+
+        const pools = {
+          desayuno: prepararPool("desayuno"),
+          comida:   prepararPool("comida"),
+          cena:     prepararPool("cena"),
+          snack:    prepararPool("snack"),
+          agua:     prepararPool("agua")
+        };
+
+        const dias = [];
+        for (let i = 0; i < coloresDias.length; i++) {
+          const diaInfo = coloresDias[i];
+          const desayuno = elegirReceta(pools.desayuno);
+          const comida   = elegirReceta(pools.comida);
+          const cena     = elegirReceta(pools.cena, comida.proteina);
+          const snack    = elegirReceta(pools.snack);
+          const agua     = elegirReceta(pools.agua);
+          dias.push({ diaInfo, desayuno, comida, cena, snack, agua, costoDia: 0 });
+        }
+
+        planActual = { personas, dias, compras: [], totalEstimado: 0 };
+        recalcularTotales();
+      };
+
+      // Regenerar únicamente un platillo de un día específico
+      const regenerarPlatillo = (diaIndex, tipo) => {
+        const dia = planActual.dias[diaIndex];
+        const actual = dia[tipo];
+        const candidatos = recetas.filter(r => r.tipo === tipo && r.id !== actual.id);
+
+        let filtrados = candidatos;
+        if (tipo === "cena" && dia.comida && dia.comida.proteina !== "ninguna") {
+          const sinRepetir = candidatos.filter(r => r.proteina !== dia.comida.proteina);
+          if (sinRepetir.length) filtrados = sinRepetir;
+        } else if (tipo === "comida" && dia.cena && dia.cena.proteina !== "ninguna") {
+          const sinRepetir = candidatos.filter(r => r.proteina !== dia.cena.proteina);
+          if (sinRepetir.length) filtrados = sinRepetir;
+        }
+
+        const nueva = filtrados[Math.floor(Math.random() * filtrados.length)] || actual;
+        dia[tipo] = nueva;
+
+        recalcularTotales();
+        renderResumen();
+        renderMenu();
+        renderCompras();
+        persistirEstadoLocalYProgramarSync();
+        mostrarToast(`${dia.diaInfo.nombre} (${etiquetasTiempo[tipo].label}) actualizado`);
+      };
+
+      // =========================================================================
+      // 7. UTILIDADES DE FILTRO Y EXPORTACIÓN (WHATSAPP + PNG)
+      // =========================================================================
+      const getMomentosVisibles = () => {
+        if (filtroCompras === "todo") return momentosMeta;
+        return momentosMeta.filter(m => m.id === filtroCompras);
+      };
+
+      const getNombreFiltro = () => {
+        if (filtroCompras === "todo") return "Todo";
+        const m = momentosMeta.find(x => x.id === filtroCompras);
+        return m ? m.titulo : "Todo";
+      };
+
+      const getNombreArchivoPNG = () => {
+        if (filtroCompras === "sabado")   return "lista-compras-sabado.png";
+        if (filtroCompras === "martes")   return "lista-compras-martes.png";
+        if (filtroCompras === "despensa") return "lista-compras-despensa.png";
+        return "lista-compras-semanal.png";
+      };
+
+      const construirTextoWhatsApp = () => {
+        const presupuesto = Math.max(0, Number(document.getElementById("input-presupuesto").value) || 0);
+        const visibles = getMomentosVisibles();
+        const itemsVisibles = planActual.compras.filter(c => filtroCompras === "todo" || c.momento === filtroCompras);
+        const totalVista = itemsVisibles.reduce((s, c) => s + c.costo, 0);
+
+        const titulo = filtroCompras === "todo"
+          ? "🥗 *Lista de compras — Menú Semanal Saludable*"
+          : `🥗 *${getNombreFiltro()} — Menú Semanal Saludable*`;
+
+        const resumen = filtroCompras === "todo"
+          ? `👥 Personas: ${planActual.personas} | 💰 Estimado: ${mxn(totalVista)} | 🎯 Presupuesto: ${mxn(presupuesto)}`
+          : `👥 Personas: ${planActual.personas} | 🛍️ Artículos: ${itemsVisibles.length} | 💰 Subtotal: ${mxn(totalVista)}`;
+
+        const lines = [titulo, resumen];
+
+        for (const m of visibles) {
+          const itemsM = planActual.compras.filter(c => c.momento === m.id);
+          if (!itemsM.length) continue;
+          const subM = itemsM.reduce((s, c) => s + c.costo, 0);
+          lines.push("", `${m.emoji} *${m.titulo}* (${mxn(subM)})`);
+
+          for (const neg of negociosOrden) {
+            const itemsN = itemsM.filter(c => c.negocio === neg).sort((a, b) => a.item.localeCompare(b.item));
+            if (!itemsN.length) continue;
+            lines.push(`  • _${neg}_`);
+            for (const it of itemsN) {
+              const key = `${m.id}||${neg}||${it.item}`;
+              const mark = checkedItems[key] ? "✅" : "⬜";
+              lines.push(`    ${mark} ${it.item}: *${Number(it.qty.toFixed(1))}* (${mxn(it.costo)})`);
+            }
+          }
+        }
+        return lines.join("\n");
+      };
+
+      const actualizarEnlaceWhatsApp = () => {
+        const link = document.getElementById("link-whatsapp");
+        if (link && planActual) {
+          link.href = `https://wa.me/?text=${encodeURIComponent(construirTextoWhatsApp())}`;
+        }
+      };
+
+      const copiarWhatsApp = () => {
+        const texto = construirTextoWhatsApp();
+        let copiado = false;
+        const ta = document.createElement("textarea");
+        ta.value = texto;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copiado = document.execCommand("copy");
+        } catch (e) {
+          copiado = false;
+        }
+        document.body.removeChild(ta);
+
+        actualizarEnlaceWhatsApp();
+        mostrarToast(copiado ? "Lista copiada para WhatsApp" : "Enlace wa.me actualizado");
+      };
+
+      const descargarPNG = () => {
+        const canvas = document.createElement("canvas");
+        const width = 1080;
+        const padding = 48;
+        const rows = [];
+        const visibles = getMomentosVisibles();
+        const itemsVisibles = planActual.compras.filter(c => filtroCompras === "todo" || c.momento === filtroCompras);
+        const totalVista = itemsVisibles.reduce((s, c) => s + c.costo, 0);
+
+        const tituloPNG = filtroCompras === "todo"
+          ? "Lista de Compras Semanal — Control Glucémico"
+          : `${getNombreFiltro()} — Control Glucémico`;
+
+        rows.push({ type: "title", text: tituloPNG });
+        rows.push({
+          type: "meta",
+          text: `Personas: ${planActual.personas}  |  Artículos: ${itemsVisibles.length}  |  Total: ${mxn(totalVista)}`
+        });
+
+        for (const m of visibles) {
+          const itemsM = planActual.compras.filter(c => c.momento === m.id);
+          if (!itemsM.length) continue;
+          const subM = itemsM.reduce((s, c) => s + c.costo, 0);
+          rows.push({ type: "moment", text: `${m.titulo}  (${mxn(subM)})`, color: m.colorHex });
+
+          for (const neg of negociosOrden) {
+            const itemsN = itemsM.filter(c => c.negocio === neg).sort((a, b) => a.item.localeCompare(b.item));
+            if (!itemsN.length) continue;
+            rows.push({ type: "store", text: neg });
+            for (const it of itemsN) {
+              const key = `${m.id}||${neg}||${it.item}`;
+              const done = !!checkedItems[key];
+              rows.push({
+                type: "item",
+                done,
+                left: `${done ? "[x]" : "[ ]"}  ${it.item}: ${Number(it.qty.toFixed(1))}`,
+                right: mxn(it.costo)
+              });
+            }
+          }
+        }
+
+        let estimatedHeight = padding * 2 + 40;
+        for (const r of rows) {
+          if (r.type === "title") estimatedHeight += 54;
+          else if (r.type === "meta") estimatedHeight += 42;
+          else if (r.type === "moment") estimatedHeight += 52;
+          else if (r.type === "store") estimatedHeight += 34;
+          else estimatedHeight += 28;
+        }
+
+        canvas.width = width;
+        canvas.height = estimatedHeight;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#081413";
+        ctx.fillRect(0, 0, width, estimatedHeight);
+
+        let y = padding;
+        for (const r of rows) {
+          if (r.type === "title") {
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 30px Inter, system-ui, sans-serif";
+            ctx.fillText(r.text, padding, y + 28);
+            y += 50;
+          } else if (r.type === "meta") {
+            ctx.fillStyle = "#6ee7b7";
+            ctx.font = "600 18px Inter, system-ui, sans-serif";
+            ctx.fillText(r.text, padding, y + 18);
+            y += 42;
+          } else if (r.type === "moment") {
+            y += 8;
+            ctx.fillStyle = "#132926";
+            ctx.fillRect(padding, y, width - padding * 2, 38);
+            ctx.fillStyle = r.color || "#10b981";
+            ctx.fillRect(padding, y, 8, 38);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "700 20px Inter, system-ui, sans-serif";
+            ctx.fillText(r.text, padding + 20, y + 26);
+            y += 48;
+          } else if (r.type === "store") {
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "700 16px Inter, system-ui, sans-serif";
+            ctx.fillText(r.text.toUpperCase(), padding + 14, y + 20);
+            y += 30;
+          } else if (r.type === "item") {
+            ctx.fillStyle = r.done ? "#64748b" : "#f1f5f9";
+            ctx.font = "500 17px Inter, system-ui, sans-serif";
+            ctx.fillText(r.left, padding + 24, y + 18);
+            ctx.fillStyle = r.done ? "#64748b" : "#34d399";
+            ctx.textAlign = "right";
+            ctx.fillText(r.right, width - padding - 12, y + 18);
+            ctx.textAlign = "left";
+            y += 28;
+          }
+        }
+
+        const nombreArchivo = getNombreArchivoPNG();
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = nombreArchivo;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        mostrarToast(`PNG descargado: ${nombreArchivo}`);
+      };
+
+      // =========================================================================
+      // 8. RENDERIZADO DE INTERFAZ
+      // =========================================================================
+      const renderResumen = () => {
+        const presupuesto = Math.max(0, Number(document.getElementById("input-presupuesto").value) || 0);
+        const total = planActual.totalEstimado;
+        const diff = presupuesto - total;
+        const esOk = diff >= 0;
+
+        document.getElementById("resumen-presupuesto").innerHTML = `
+          <div class="bg-[#0b1817] border border-[#1f3b38] rounded-xl px-3.5 py-2">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Costo semanal</p>
+            <p class="text-sm sm:text-base font-extrabold text-white">${mxn(total)}</p>
+          </div>
+          <div class="bg-[#0b1817] border border-[#1f3b38] rounded-xl px-3.5 py-2">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Promedio diario</p>
+            <p class="text-sm sm:text-base font-extrabold text-white">${mxn(total / 7)}</p>
+          </div>
+          <div class="bg-[#0b1817] border border-[#1f3b38] rounded-xl px-3.5 py-2">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Presupuesto</p>
+            <p class="text-sm sm:text-base font-extrabold text-white">${mxn(presupuesto)}</p>
+          </div>
+          <div class="${esOk ? "bg-emerald-950/70 border-emerald-500/50" : "bg-rose-950/70 border-rose-500/50"} border rounded-xl px-3.5 py-2">
+            <p class="text-[10px] uppercase tracking-wider ${esOk ? "text-emerald-300" : "text-rose-300"} font-semibold">
+              ${esOk ? "Te sobran" : "Te pasas"}
+            </p>
+            <p class="text-sm sm:text-base font-extrabold ${esOk ? "text-emerald-300" : "text-rose-300"}">
+              ${mxn(Math.abs(diff))}
+            </p>
+          </div>
+        `;
+        actualizarEnlaceWhatsApp();
+      };
+
+      const abrirModal = (receta) => {
+        const modal = document.getElementById("modal-receta");
+        const media = imagenesRecetas[receta.icono] || { url: getFallbackSvg(receta.tipo, receta.nombre), label: receta.nombre };
+        const tag = etiquetasTiempo[receta.tipo];
+        const factor = planActual.personas / receta.racionesBase;
+        const costo = calcularCostoReceta(receta, planActual.personas);
+
+        const headerArt = document.getElementById("modal-header-art");
+        const prevImg = document.getElementById("modal-foto");
+        if (prevImg) prevImg.remove();
+
+        const img = document.createElement("img");
+        img.id = "modal-foto";
+        img.src = media.url;
+        img.alt = receta.nombre;
+        img.className = "w-full h-full object-cover";
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = getFallbackSvg(receta.tipo, media.label);
+        };
+        headerArt.insertBefore(img, headerArt.firstChild);
+
+        const badge = document.getElementById("modal-badge");
+        badge.textContent = tag.label;
+        badge.style.backgroundColor = tag.badgeBg;
+        badge.style.color = tag.badgeText;
+
+        document.getElementById("modal-titulo").textContent = receta.nombre;
+        document.getElementById("modal-estructura").textContent = receta.estructura;
+        document.getElementById("modal-costo").textContent = mxn(costo);
+        document.getElementById("modal-utensilios").textContent = receta.utensilios || "Sartén, tabla, cuchillo y cuchara.";
+        document.getElementById("modal-resumen-coccion").textContent = receta.tiempoCoccion || "10–15 min • Fuego medio";
+        document.getElementById("modal-senal").textContent = receta.senalListo || "Cocción uniforme y sin exceso de líquido.";
+        document.getElementById("modal-tip").textContent = receta.tipPrincipiante || "Cocina a fuego controlado para evitar que se pegue.";
+        document.getElementById("modal-ing-titulo").textContent = `Ingredientes (${planActual.personas} ${planActual.personas === 1 ? "persona" : "personas"})`;
+
+        document.getElementById("modal-ingredientes").innerHTML = receta.ingredientes.map(ing => {
+          const qtyEscalada = Number((ing.qty * factor).toFixed(1));
+          const sub = qtyEscalada * (preciosUnitarios[ing.item] ?? 0);
+          return `<li class="flex items-center justify-between gap-2 border-b border-[#1c3834] pb-1.5 last:border-none">
+            <span>• <strong class="text-white">${ing.item}:</strong> ${qtyEscalada}</span>
+            <span class="text-xs text-emerald-300 font-semibold">${mxn(sub)}</span>
+          </li>`;
+        }).join("");
+
+        document.getElementById("modal-pasos").innerHTML = receta.pasos
+          .map(p => `<li class="leading-relaxed">${p}</li>`)
+          .join("");
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      };
+
+      const cerrarModal = () => {
+        const modal = document.getElementById("modal-receta");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      };
+
+      const renderMenu = () => {
+        const contenedor = document.getElementById("vista-menu");
+        contenedor.innerHTML = "";
+
+        planActual.dias.forEach((d, diaIndex) => {
+          const section = document.createElement("section");
+          section.className = "day-glass rounded-3xl p-4 sm:p-5 border-2";
+          section.style.backgroundColor = d.diaInfo.glassBg;
+          section.style.borderColor = d.diaInfo.border;
+
+          section.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2.5 border-b" style="border-color: ${d.diaInfo.border};">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight" style="color: ${d.diaInfo.text};">
+                  ${d.diaInfo.nombre}
+                </h2>
+                <p class="text-xs font-semibold" style="color: ${d.diaInfo.sub};">
+                  5 tiempos balanceados • Haz clic en una tarjeta para ver receta o en 🔄 para cambiar solo ese platillo
+                </p>
+              </div>
+              <span class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-white/85 shadow-sm" style="color: ${d.diaInfo.text};">
+                Costo del día: ${mxn(d.costoDia)}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5" data-grid-dia="${d.diaInfo.nombre}"></div>
+          `;
+
+          const grid = section.querySelector("[data-grid-dia]");
+
+          for (const t of ["desayuno", "comida", "cena", "snack", "agua"]) {
+            const receta = d[t];
+            const media = imagenesRecetas[receta.icono] || { url: getFallbackSvg(t, receta.nombre), label: receta.nombre };
+            const tag = etiquetasTiempo[t];
+            const costo = calcularCostoReceta(receta, planActual.personas);
+
+            const card = document.createElement("div");
+            card.role = "button";
+            card.tabIndex = 0;
+            card.className = "group relative text-left rounded-2xl overflow-hidden border-2 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col cursor-pointer";
+            card.style.backgroundColor = tag.cardBg;
+            card.style.borderColor = tag.cardBorder;
+
+            card.innerHTML = `
+              <div class="relative h-28 w-full overflow-hidden bg-slate-200">
+                <img src="${media.url}" alt="${receta.nombre}" loading="lazy"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide shadow"
+                  style="background-color: ${tag.badgeBg}; color: ${tag.badgeText};">
+                  ${tag.label}
+                </span>
+                <button type="button" data-regen-btn="1" title="Cambiar este platillo" aria-label="Cambiar ${receta.nombre}"
+                  class="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white/95 hover:bg-emerald-100 border border-slate-300 shadow-md flex items-center justify-center text-sm transition-transform hover:rotate-90 active:scale-95 cursor-pointer">
+                  🔄
+                </button>
+              </div>
+              <div class="p-3 flex-1 flex flex-col justify-between gap-2 w-full">
+                <div>
+                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2">
+                    ${receta.nombre}
+                  </h3>
+                  <p class="text-[11px] font-medium text-slate-600 mt-1">
+                    ${receta.estructura}
+                  </p>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-900/10 text-xs">
+                  <span class="font-extrabold text-slate-900">${mxn(costo)}</span>
+                  <span class="font-bold text-emerald-700 group-hover:underline">Ver receta →</span>
+                </div>
+              </div>
+            `;
+
+            const imgEl = card.querySelector("img");
+            imgEl.onerror = function () {
+              this.onerror = null;
+              this.src = getFallbackSvg(t, media.label);
+            };
+
+            const btnRegen = card.querySelector("[data-regen-btn]");
+            btnRegen.addEventListener("click", (e) => {
+              e.stopPropagation();
+              regenerarPlatillo(diaIndex, t);
+            });
+
+            card.addEventListener("click", () => abrirModal(receta));
+            card.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                abrirModal(receta);
+              }
+            });
+
+            grid.appendChild(card);
+          }
+
+          contenedor.appendChild(section);
+        });
+      };
+
+      const renderFiltrosCompras = () => {
+        const contFiltros = document.getElementById("filtros-compras");
+        const resumenFiltro = document.getElementById("resumen-filtro-compras");
+
+        const opciones = [
+          { id: "todo",     label: "Todo",                         emoji: "📋" },
+          { id: "sabado",   label: "Compra del Sábado",            emoji: "🛒" },
+          { id: "martes",   label: "Compra del Martes",            emoji: "🥬" },
+          { id: "despensa", label: "Despensa (semanal/quincenal)", emoji: "🏺" }
+        ];
+
+        contFiltros.innerHTML = opciones.map(op => {
+          const items = op.id === "todo"
+            ? planActual.compras
+            : planActual.compras.filter(c => c.momento === op.id);
+          const sub = items.reduce((s, c) => s + c.costo, 0);
+          const activo = filtroCompras === op.id;
+
+          return `
+            <button type="button" data-filtro-id="${op.id}" aria-pressed="${activo}"
+              class="filter-pill ${activo ? "filter-pill-active" : "filter-pill-inactive"} border rounded-full px-4 py-2 text-xs sm:text-sm font-bold cursor-pointer flex items-center gap-1.5">
+              <span>${op.emoji}</span>
+              <span>${op.label}</span>
+              <span class="ml-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold ${activo ? "bg-emerald-400 text-[#052e16]" : "bg-white/10 text-slate-200"}">
+                ${items.length} • ${mxn(sub)}
+              </span>
+            </button>
+          `;
+        }).join("");
+
+        contFiltros.querySelectorAll("button[data-filtro-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            filtroCompras = btn.getAttribute("data-filtro-id");
+            renderCompras();
+          });
+        });
+
+        const itemsActivos = planActual.compras.filter(c => filtroCompras === "todo" || c.momento === filtroCompras);
+        const subtotalActivo = itemsActivos.reduce((s, c) => s + c.costo, 0);
+        resumenFiltro.textContent = `${itemsActivos.length} artículos • Subtotal: ${mxn(subtotalActivo)}`;
+      };
+
+      const renderCompras = () => {
+        renderFiltrosCompras();
+        const contenedor = document.getElementById("contenedor-compras");
+        contenedor.innerHTML = "";
+
+        const visibles = getMomentosVisibles();
+        for (const m of visibles) {
+          const itemsMomento = planActual.compras.filter(c => c.momento === m.id);
+          const subtotalMomento = itemsMomento.reduce((s, c) => s + c.costo, 0);
+
+          const cardMomento = document.createElement("div");
+          cardMomento.className = `rounded-3xl border ${m.accent} p-4 sm:p-6 shadow-xl backdrop-blur-md`;
+
+          cardMomento.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-white/10">
+              <div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-white">${m.emoji} ${m.titulo}</h3>
+                <p class="text-xs text-slate-300">${m.desc}</p>
+              </div>
+              <div class="bg-black/30 border border-white/10 rounded-xl px-3.5 py-1.5 text-right">
+                <span class="text-[10px] uppercase tracking-wider text-slate-300 block font-semibold">Subtotal (${itemsMomento.length} ítems)</span>
+                <span class="text-sm sm:text-base font-extrabold text-emerald-300">${mxn(subtotalMomento)}</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-negocios="${m.id}"></div>
+          `;
+
+          const gridNegocios = cardMomento.querySelector("[data-negocios]");
+
+          for (const neg of negociosOrden) {
+            const itemsNeg = itemsMomento
+              .filter(c => c.negocio === neg)
+              .sort((a, b) => a.item.localeCompare(b.item));
+
+            if (itemsNeg.length === 0) continue;
+
+            const subtotalNeg = itemsNeg.reduce((s, c) => s + c.costo, 0);
+            const box = document.createElement("div");
+            box.className = "bg-[#091413]/80 border border-white/10 rounded-2xl p-4";
+
+            const ulHtml = itemsNeg.map(it => {
+              const checkKey = `${m.id}||${neg}||${it.item}`;
+              const isChecked = !!checkedItems[checkKey];
+              return `
+                <li class="flex items-start justify-between gap-2 text-xs sm:text-sm py-1.5 border-b border-white/5 last:border-none">
+                  <label class="flex items-start gap-2.5 cursor-pointer select-none flex-1">
+                    <input type="checkbox" data-check-key="${checkKey}" ${isChecked ? "checked" : ""}
+                      class="checkbox-custom mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0" />
+                    <span class="text-slate-100 leading-snug">
+                      ${it.item}: <strong class="text-emerald-300">${Number(it.qty.toFixed(1))}</strong>
+                    </span>
+                  </label>
+                  <span class="text-xs font-semibold text-slate-300 shrink-0">${mxn(it.costo)}</span>
+                </li>
+              `;
+            }).join("");
+
+            box.innerHTML = `
+              <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-white/10">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">${neg}</h4>
+                <span class="text-[11px] font-bold text-slate-300">${itemsNeg.length} • ${mxn(subtotalNeg)}</span>
+              </div>
+              <ul>${ulHtml}</ul>
+            `;
+
+            box.querySelectorAll("input[type='checkbox']").forEach(cb => {
+              cb.addEventListener("change", (e) => {
+                const k = e.target.getAttribute("data-check-key");
+                if (e.target.checked) checkedItems[k] = true;
+                else delete checkedItems[k];
+                guardarChecks();
+                actualizarEnlaceWhatsApp();
+              });
+            });
+
+            gridNegocios.appendChild(box);
+          }
+
+          contenedor.appendChild(cardMomento);
+        }
+        actualizarEnlaceWhatsApp();
+      };
+
+      const renderTodo = (aleatorizar = false) => {
+        const personas = Math.max(1, Number(document.getElementById("input-personas").value) || 1);
+        generarPlan(personas, aleatorizar);
+        renderResumen();
+        renderMenu();
+        renderCompras();
+        persistirEstadoLocalYProgramarSync();
+      };
+
+      // =========================================================================
+      // 9. EVENTOS
+      // =========================================================================
+      const tabMenu = document.getElementById("tab-menu");
+      const tabCompras = document.getElementById("tab-compras");
+      const vistaMenu = document.getElementById("vista-menu");
+      const vistaCompras = document.getElementById("vista-compras");
+
+      tabMenu.addEventListener("click", () => {
+        tabMenu.className = "tab-active px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer";
+        tabCompras.className = "tab-inactive px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer";
+        tabMenu.setAttribute("aria-selected", "true");
+        tabCompras.setAttribute("aria-selected", "false");
+        vistaMenu.classList.remove("hidden");
+        vistaCompras.classList.add("hidden");
+      });
+
+      tabCompras.addEventListener("click", () => {
+        tabCompras.className = "tab-active px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer";
+        tabMenu.className = "tab-inactive px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer";
+        tabCompras.setAttribute("aria-selected", "true");
+        tabMenu.setAttribute("aria-selected", "false");
+        vistaCompras.classList.remove("hidden");
+        vistaMenu.classList.add("hidden");
+      });
+
+      document.getElementById("btn-regenerar").addEventListener("click", () => renderTodo(true));
+      document.getElementById("input-personas").addEventListener("change", () => renderTodo(false));
+      document.getElementById("input-presupuesto").addEventListener("input", () => renderResumen());
+
+      document.getElementById("btn-whatsapp").addEventListener("click", copiarWhatsApp);
+      document.getElementById("btn-png").addEventListener("click", descargarPNG);
+
+      document.getElementById("btn-limpiar-marcas").addEventListener("click", () => {
+        checkedItems = {};
+        guardarChecks();
+        renderCompras();
+        mostrarToast("Marcas limpiadas");
+      });
+
+      document.getElementById("btn-cerrar-modal").addEventListener("click", cerrarModal);
+      document.getElementById("modal-receta").addEventListener("click", (e) => {
+        if (e.target.id === "modal-receta") cerrarModal();
+      });
+
+      // Eventos del modal de sincronización PC <-> Celular
+      const modalSync = document.getElementById("modal-sync");
+      const abrirSync = () => {
+        document.getElementById("sync-room-id").value = syncCfg.roomId || "";
+        document.getElementById("sync-provider").value = syncCfg.provider || "none";
+        document.getElementById("sync-endpoint").value = syncCfg.endpoint || "";
+        document.getElementById("sync-api-key").value = syncCfg.apiKey || "";
+        modalSync.classList.remove("hidden");
+        modalSync.classList.add("flex");
+      };
+      const cerrarSync = () => {
+        modalSync.classList.add("hidden");
+        modalSync.classList.remove("flex");
+      };
+
+      document.getElementById("btn-abrir-sync").addEventListener("click", abrirSync);
+      document.getElementById("btn-cerrar-sync").addEventListener("click", cerrarSync);
+      modalSync.addEventListener("click", (e) => {
+        if (e.target.id === "modal-sync") cerrarSync();
+      });
+
+      document.getElementById("btn-copiar-enlace-sync").addEventListener("click", () => {
+        const token = codificarEstadoBase64(exportarEstadoSnapshot());
+        const baseUrl = `${window.location.origin}${window.location.pathname}`;
+        const enlace = `${baseUrl}#sync=${token}`;
+        const ta = document.createElement("textarea");
+        ta.value = enlace;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        document.getElementById("textarea-codigo-sync").value = enlace;
+        mostrarToast(ok ? "Enlace sincronizado copiado" : "Enlace listo en el cuadro");
+      });
+
+      document.getElementById("btn-generar-codigo-sync").addEventListener("click", () => {
+        const code = codificarEstadoBase64(exportarEstadoSnapshot());
+        document.getElementById("textarea-codigo-sync").value = code;
+        mostrarToast("Código de respaldo generado");
+      });
+
+      document.getElementById("btn-importar-codigo-sync").addEventListener("click", () => {
+        const raw = document.getElementById("textarea-codigo-sync").value.trim();
+        const token = raw.includes("#sync=") ? raw.split("#sync=")[1] : raw;
+        try {
+          const snap = decodificarEstadoBase64(token);
+          if (aplicarEstadoSnapshot(snap)) {
+            persistirEstadoLocalYProgramarSync();
+            cerrarSync();
+            mostrarToast("Menú y compras sincronizados");
+          } else {
+            mostrarToast("Código inválido");
+          }
+        } catch (e) {
+          mostrarToast("No se pudo leer el código");
+        }
+      });
+
+      document.getElementById("btn-guardar-sync-cfg").addEventListener("click", () => {
+        syncCfg = {
+          roomId: document.getElementById("sync-room-id").value.trim(),
+          provider: document.getElementById("sync-provider").value,
+          endpoint: document.getElementById("sync-endpoint").value.trim(),
+          apiKey: document.getElementById("sync-api-key").value.trim(),
+          lastSync: syncCfg.lastSync || ""
+        };
+        localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+        actualizarBadgeSync(syncCfg.provider === "none" ? "Modo local" : "Listo para sync");
+        mostrarToast("Configuración guardada");
+      });
+
+      document.getElementById("btn-subir-nube").addEventListener("click", () => subirEstadoNube(false));
+      document.getElementById("btn-bajar-nube").addEventListener("click", () => bajarEstadoNube());
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          cerrarModal();
+          cerrarSync();
+        }
+      });
+
+      // Carga inicial: prioriza #sync= en URL, luego localStorage, luego plan base
+      let cargado = false;
+      if (window.location.hash && window.location.hash.startsWith("#sync=")) {
+        try {
+          const snap = decodificarEstadoBase64(window.location.hash.slice(6));
+          cargado = aplicarEstadoSnapshot(snap);
+          if (cargado) mostrarToast("Menú cargado desde enlace sincronizado");
+        } catch (e) {
+          cargado = false;
+        }
+      }
+      if (!cargado) {
+        try {
+          const savedState = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+          cargado = aplicarEstadoSnapshot(savedState);
+        } catch (e) {
+          cargado = false;
+        }
+      }
+      if (!cargado) {
+        renderTodo(false);
+      } else {
+        renderResumen();
+      }
+      if (syncCfg.provider !== "none" && syncCfg.endpoint && syncCfg.roomId) {
+        bajarEstadoNube();
+      }
+    });
+  </script>
+</body>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js");
+  }
+</script>
+</html>
